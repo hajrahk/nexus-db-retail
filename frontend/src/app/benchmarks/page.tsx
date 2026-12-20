@@ -19,7 +19,6 @@ import { Input, Select } from "@/components/ui/form-controls";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state-banner";
 import { useBenchmarkReport, useBenchmarks, useRunBenchmark } from "@/hooks/use-nexus";
 import { formatMs } from "@/lib/utils";
-import type { CachePolicyName } from "@/types/nexus";
 
 export default function BenchmarkAnalyticsPage() {
   const listQuery = useBenchmarks();
@@ -28,7 +27,6 @@ export default function BenchmarkAnalyticsPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [warmup, setWarmup] = React.useState<number>(1);
   const [iterations, setIterations] = React.useState<number>(3);
-  const [cachePolicy, setCachePolicy] = React.useState<CachePolicyName>("adaptive");
 
   const activeReportId = selectedId ?? listQuery.data?.[0]?.report_id ?? null;
   const detailQuery = useBenchmarkReport(activeReportId);
@@ -36,7 +34,7 @@ export default function BenchmarkAnalyticsPage() {
 
   const handleRun = () => {
     runMutation.mutate(
-      { warmup_runs: warmup, iterations, cache_policy: cachePolicy },
+      { warmup_runs: warmup, iterations },
       {
         onSuccess: (created) => {
           if (created.report_id) setSelectedId(created.report_id);
@@ -57,8 +55,6 @@ export default function BenchmarkAnalyticsPage() {
       workload,
       baseline: modes.baseline ?? 0,
       sharded: modes.sharded ?? 0,
-      optimized_cold: modes.optimized_cold ?? 0,
-      optimized_warm: modes.optimized_warm ?? 0,
     }));
   }, [report]);
 
@@ -67,7 +63,7 @@ export default function BenchmarkAnalyticsPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-slate-100">Benchmark Analytics</h1>
         <p className="mt-1 text-xs text-slate-400">
-          Compare Baseline (public), Sharded (no cache), Optimized Cold, and Optimized Warm performance from JSON reports.
+          Compare Baseline (public) and Sharded QueryRouter performance from saved JSON reports.
         </p>
       </div>
 
@@ -121,12 +117,6 @@ export default function BenchmarkAnalyticsPage() {
           </div>
 
           <div className="flex flex-col justify-end gap-2">
-            <Select value={cachePolicy} onChange={(e) => setCachePolicy(e.target.value as CachePolicyName)}>
-              <option value="adaptive">adaptive</option>
-              <option value="lru">lru</option>
-              <option value="lfu">lfu</option>
-              <option value="ttl">ttl</option>
-            </Select>
             <Button onClick={handleRun} disabled={runMutation.isPending}>
               <Play className="h-3.5 w-3.5" />
               {runMutation.isPending ? "Running..." : "Run Benchmark"}
@@ -152,7 +142,6 @@ export default function BenchmarkAnalyticsPage() {
         <>
           <div className="flex flex-wrap gap-2">
             <Badge variant="default">Strategy: {report.environment.sharding_strategy}</Badge>
-            <Badge variant="neutral">Policy: {report.configuration.cache_policy}</Badge>
             <Badge variant="neutral">Warm-up: {report.configuration.warmup_runs}</Badge>
             <Badge variant="neutral">Iterations: {report.configuration.iterations}</Badge>
             <Badge variant="neutral">{report.environment.postgres}</Badge>
@@ -161,7 +150,7 @@ export default function BenchmarkAnalyticsPage() {
           <Card>
             <CardHeader>
               <CardTitle>Mean Latency Comparison (ms)</CardTitle>
-              <CardDescription>Lower is faster; note cold-cache vs warm-cache separation</CardDescription>
+              <CardDescription>Lower is faster (Baseline unsharded vs. Sharded QueryRouter)</CardDescription>
             </CardHeader>
             <CardContent className="h-80">
               <ResponsiveContainer width="100%" height="100%">
@@ -174,9 +163,7 @@ export default function BenchmarkAnalyticsPage() {
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar dataKey="baseline" fill="#94A3B8" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="sharded" fill="#F59E0B" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="optimized_cold" fill="#38BDF8" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="optimized_warm" fill="#22C55E" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="sharded" fill="#38BDF8" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -184,7 +171,7 @@ export default function BenchmarkAnalyticsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Detailed Latency, Throughput & Cache Metrics</CardTitle>
+              <CardTitle>Detailed Latency & Throughput Metrics</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-auto rounded-lg border border-slate-800">
@@ -199,7 +186,6 @@ export default function BenchmarkAnalyticsPage() {
                       <th className="px-3 py-2 text-right">p95</th>
                       <th className="px-3 py-2 text-right">p99</th>
                       <th className="px-3 py-2 text-right">QPS</th>
-                      <th className="px-3 py-2 text-right">Hit %</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/80">
@@ -216,9 +202,6 @@ export default function BenchmarkAnalyticsPage() {
                         <td className="px-3 py-1.5 text-right font-mono">{formatMs(r.latency?.p99_ms)}</td>
                         <td className="px-3 py-1.5 text-right font-mono">
                           {r.latency ? r.latency.throughput_qps.toFixed(1) : "—"}
-                        </td>
-                        <td className="px-3 py-1.5 text-right font-mono">
-                          {(r.cache_hit_ratio * 100).toFixed(1)}%
                         </td>
                       </tr>
                     ))}
@@ -243,10 +226,8 @@ export default function BenchmarkAnalyticsPage() {
                       <p className="font-mono text-slate-200">{eq.workload_name}</p>
                       <p className="text-slate-400">Baseline rows: {eq.baseline_row_count}</p>
                     </div>
-                    <Badge
-                      variant={eq.sharded_matches_baseline && eq.optimized_matches_baseline ? "success" : "danger"}
-                    >
-                      {eq.sharded_matches_baseline && eq.optimized_matches_baseline ? "Exact Match" : "Mismatch"}
+                    <Badge variant={eq.sharded_matches_baseline ? "success" : "danger"}>
+                      {eq.sharded_matches_baseline ? "Exact Match" : "Mismatch"}
                     </Badge>
                   </div>
                 ))}

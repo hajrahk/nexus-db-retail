@@ -12,18 +12,16 @@ Next.js 16 Frontend (TypeScript, Tailwind CSS, TanStack Query, Recharts)
         ▼
 FastAPI Backend (Uvicorn, singleton NexusService on app.state)
   ├── QueryRouter & Scatter-Gather Engine
-  ├── CacheManager (LRU / LFU / TTL / Adaptive)
   ├── WorkloadMonitor, HotspotDetector & OptimizationAdvisor
+  ├── BenchmarkRunner (Baseline vs. Sharded)
   ├── PostgreSQL (public reference tables, nexus_meta, shard_1..shard_4)
   └── MongoDB (optional workload_events telemetry with offline fallback)
 ```
 
-## Features
-- **Logical Sharding:** Range and hash sharding across `shard_1`..`shard_4` with placement metadata in `nexus_meta.shard_placement` ([docs/sharding_architecture.md](docs/sharding_architecture.md)).
-- **Query Routing & Scatter-Gather:** Single-shard pruning for branch-scoped queries and parallel scatter-gather merging for cross-shard queries ([docs/query_routing.md](docs/query_routing.md)).
-- **Adaptive Caching:** In-memory `LRU`, `LFU`, `TTL`, and `Adaptive` policies with table-level invalidation ([docs/caching_architecture.md](docs/caching_architecture.md)).
-- **Workload Intelligence:** Query classification, `HotspotDetector` (product, branch, shard skew, slow query types), `OptimizationAdvisor`, and MongoDB telemetry ([docs/workload_optimizer.md](docs/workload_optimizer.md)).
-- **Benchmarking:** Baseline vs. sharded vs. cold/warm optimized comparisons ([docs/benchmarking.md](docs/benchmarking.md)).
+## Features (3 Core Pillars)
+1. **Logical Sharding & Query Routing:** Range and hash sharding across `shard_1`..`shard_4` (`nexus_meta.branch_placement`), single-shard pruning for branch-scoped queries, and parallel scatter-gather merging ([docs/sharding_architecture.md](docs/sharding_architecture.md), [docs/query_routing.md](docs/query_routing.md)).
+2. **Workload Intelligence & MongoDB Telemetry:** Query classification, `HotspotDetector` (product, branch, shard skew, slow query types), `OptimizationAdvisor`, and MongoDB telemetry with graceful offline fallback ([docs/workload_optimizer.md](docs/workload_optimizer.md)).
+3. **Benchmarking & Performance Analytics:** Baseline vs. sharded latency, throughput, and result equivalence comparisons ([docs/benchmarking.md](docs/benchmarking.md)).
 
 ## Tech Stack
 - **Backend:** Python 3.14, FastAPI, Uvicorn, Psycopg 3, PyMongo, Pydantic, Pytest
@@ -78,7 +76,6 @@ npm run build
 - [docs/database_schema.md](docs/database_schema.md) — PostgreSQL schema & constraints
 - [docs/sharding_architecture.md](docs/sharding_architecture.md) — Range & hash sharding
 - [docs/query_routing.md](docs/query_routing.md) — Single-shard & scatter-gather routing
-- [docs/caching_architecture.md](docs/caching_architecture.md) — Caching policies & invalidation
 - [docs/workload_optimizer.md](docs/workload_optimizer.md) — Telemetry, hotspots & advisor
 - [docs/benchmarking.md](docs/benchmarking.md) — Benchmark methodology
 - [docs/dashboard.md](docs/dashboard.md) — Web dashboard guide

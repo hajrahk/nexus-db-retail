@@ -31,7 +31,6 @@ export default function QueryConsolePage() {
   const [sortDesc, setSortDesc] = React.useState<boolean>(true);
   const [limit, setLimit] = React.useState<number>(10);
   const [offset, setOffset] = React.useState<number>(0);
-  const [useCache, setUseCache] = React.useState<boolean>(true);
   const [showDetails, setShowDetails] = React.useState<boolean>(true);
 
   const handleQueryTypeChange = (next: QueryType) => {
@@ -53,7 +52,6 @@ export default function QueryConsolePage() {
       sort_desc: sortDesc,
       limit,
       offset,
-      use_cache: useCache,
     };
     mutation.mutate(payload);
   };
@@ -187,15 +185,6 @@ export default function QueryConsolePage() {
                   />
                   Low Stock
                 </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={useCache}
-                    onChange={(e) => setUseCache(e.target.checked)}
-                    className="accent-cyan-500"
-                  />
-                  Use Cache
-                </label>
               </div>
               <Button type="submit" disabled={mutation.isPending}>
                 <Play className="h-3.5 w-3.5" />
@@ -217,9 +206,6 @@ export default function QueryConsolePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <CardTitle>Routing Explanation</CardTitle>
-                  <Badge variant={result.explanation.cache_hit ? "success" : "default"}>
-                    {result.explanation.cache_hit ? "Cache Hit" : "Cache Miss (DB)"}
-                  </Badge>
                   <Badge variant="neutral">{result.explanation.execution_mode}</Badge>
                 </div>
                 <button
@@ -312,7 +298,6 @@ export default function QueryConsolePage() {
                       sort_desc: sortDesc,
                       limit,
                       offset: nextOffset,
-                      use_cache: useCache,
                     });
                   }}
                 >
@@ -338,7 +323,6 @@ export default function QueryConsolePage() {
                       sort_desc: sortDesc,
                       limit,
                       offset: nextOffset,
-                      use_cache: useCache,
                     });
                   }}
                 >

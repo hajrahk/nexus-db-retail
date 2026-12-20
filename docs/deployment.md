@@ -1,8 +1,8 @@
 # NEXUS DB Production Deployment Guide
 
 ## 1. Production Architecture
-- **Frontend (`frontend/`)**: Next.js 16 (App Router, Turbopack) serving the NEXUS DB Optimization Dashboard (`/`, `/sharding`, `/query`, `/cache`, `/workload`, `/benchmarks`).
-- **Backend (`nexus_db/api/`)**: FastAPI served by Uvicorn (`nexus_db.api.main:app`), holding a singleton `NexusService` (`app.state.nexus_service`) with shared `QueryRouter`, `CacheManager`, `WorkloadMonitor`, `HotspotDetector`, `OptimizationAdvisor`, and `MongoTelemetryStore`.
+- **Frontend (`frontend/`)**: Next.js 16 (App Router, Turbopack) serving the NEXUS DB Optimization Dashboard (`/`, `/sharding`, `/query`, `/workload`, `/benchmarks`).
+- **Backend (`nexus_db/api/`)**: FastAPI served by Uvicorn (`nexus_db.api.main:app`), holding a singleton `NexusService` (`app.state.nexus_service`) with shared `QueryRouter`, `WorkloadMonitor`, `HotspotDetector`, `OptimizationAdvisor`, and `MongoTelemetryStore`.
 - **PostgreSQL**: Primary relational store hosting `public` reference tables (`branches`, `products`), `nexus_meta` metadata (`shard_placement`), and four logical shard schemas (`shard_1`..`shard_4`).
 - **MongoDB**: Optional telemetry sink (`workload_events` collection). If MongoDB is unreachable, FastAPI continues operating cleanly while incrementing `telemetry_failures`.
 

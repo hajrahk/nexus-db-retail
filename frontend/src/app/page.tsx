@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Database, HardDrive, Layers, Server } from "lucide-react";
+import { Activity, Database, Layers, Server } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState, MetricCard } from "@/components/ui/state-banner";
@@ -15,7 +15,7 @@ export default function OverviewPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-slate-100">System Overview</h1>
         <p className="mt-1 text-xs text-slate-400">
-          Live PostgreSQL & MongoDB health, logical shard status, caching efficiency, and latest benchmark summary.
+          Live PostgreSQL & MongoDB health, logical shard status, workload intelligence, and latest benchmark summary.
         </p>
       </div>
 
@@ -45,10 +45,10 @@ export default function OverviewPage() {
               icon={<Layers className="h-4 w-4 text-cyan-400" />}
             />
             <MetricCard
-              label="Cache Hit Ratio"
-              value={`${(data.cache.hit_ratio * 100).toFixed(1)}%`}
-              hint={`${data.cache.hits} hits · ${data.cache.misses} misses (${data.cache.active_policy})`}
-              icon={<HardDrive className="h-4 w-4 text-emerald-400" />}
+              label="Telemetry Status"
+              value={data.health.mongo_ok ? "MongoDB Live" : "Offline Fallback"}
+              hint={`${data.workload.telemetry_failures} telemetry failure(s)`}
+              icon={<Server className="h-4 w-4 text-emerald-400" />}
             />
             <MetricCard
               label="Observed Queries"
@@ -130,13 +130,13 @@ export default function OverviewPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Workload & Cache Activity</CardTitle>
+                <CardTitle>Workload Activity</CardTitle>
                 <CardDescription>
-                  Live read/write operations, cache hits/misses/invalidations, and query breakdown
+                  Live read/write operations, telemetry status, and query breakdown
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-lg border border-slate-800 bg-[#090E17] p-2.5">
                     <p className="text-[11px] text-slate-400">Reads</p>
                     <p className="mt-0.5 font-mono text-sm font-semibold text-cyan-300">
@@ -150,15 +150,9 @@ export default function OverviewPage() {
                     </p>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-[#090E17] p-2.5">
-                    <p className="text-[11px] text-slate-400">Cache Hits / Misses</p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-emerald-300">
-                      {data.cache.hits} / {data.cache.misses}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-slate-800 bg-[#090E17] p-2.5">
-                    <p className="text-[11px] text-slate-400">Invalidations</p>
+                    <p className="text-[11px] text-slate-400">Failed</p>
                     <p className="mt-0.5 font-mono text-sm font-semibold text-slate-200">
-                      {formatNumber(data.cache.invalidations)}
+                      {formatNumber(data.workload.failed_queries)}
                     </p>
                   </div>
                 </div>
@@ -175,7 +169,6 @@ export default function OverviewPage() {
                           <th className="px-3 py-2">Operation</th>
                           <th className="px-3 py-2 text-right">Count</th>
                           <th className="px-3 py-2 text-right">DB</th>
-                          <th className="px-3 py-2 text-right">Hits</th>
                           <th className="px-3 py-2 text-right">Avg</th>
                         </tr>
                       </thead>
@@ -185,7 +178,6 @@ export default function OverviewPage() {
                             <td className="px-3 py-1.5 font-mono text-cyan-300">{qt}</td>
                             <td className="px-3 py-1.5 text-right font-mono text-slate-200">{q.count}</td>
                             <td className="px-3 py-1.5 text-right font-mono text-slate-400">{q.db_count}</td>
-                            <td className="px-3 py-1.5 text-right font-mono text-emerald-400">{q.cache_hits}</td>
                             <td className="px-3 py-1.5 text-right font-mono text-slate-300">{formatMs(q.avg_ms)}</td>
                           </tr>
                         ))}
@@ -280,7 +272,6 @@ export default function OverviewPage() {
                   <div className="space-y-2">
                     <div className="flex flex-wrap gap-2">
                       <Badge variant="default">Strategy: {data.latest_benchmark.environment.sharding_strategy}</Badge>
-                      <Badge variant="neutral">Policy: {data.latest_benchmark.configuration.cache_policy}</Badge>
                       <Badge variant="neutral">Iterations: {data.latest_benchmark.configuration.iterations}</Badge>
                     </div>
                     <div className="mt-2 max-h-48 overflow-auto rounded-lg border border-slate-800">

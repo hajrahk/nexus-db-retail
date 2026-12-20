@@ -1,5 +1,3 @@
-export type CachePolicyName = "lru" | "lfu" | "ttl" | "adaptive";
-
 export type QueryType =
   | "inventory_lookup"
   | "orders_search"
@@ -50,7 +48,6 @@ export interface QueryExecuteRequest {
   sort_desc?: boolean;
   limit?: number;
   offset?: number;
-  use_cache?: boolean;
 }
 
 export interface RoutingExplanation {
@@ -63,43 +60,12 @@ export interface RoutingExplanation {
   reason: string;
   duration_ms: number;
   per_shard_durations_ms: Record<string, number>;
-  cache_hit: boolean;
 }
 
 export interface QueryExecuteResponse {
   rows: Record<string, unknown>[];
   total_merged_rows: number;
   explanation: RoutingExplanation;
-}
-
-export interface CacheConfig {
-  enabled: boolean;
-  policy: CachePolicyName;
-  max_size: number;
-  default_ttl_seconds: number;
-  adaptive_window: number;
-  adaptive_switch_threshold: number;
-}
-
-export interface CacheStats {
-  active_policy: string;
-  hits: number;
-  misses: number;
-  hit_ratio: number;
-  evictions: number;
-  expirations: number;
-  bypasses: number;
-  invalidations: number;
-  current_size: number;
-  db_queries_avoided: number;
-  avg_cache_time_ms: number;
-  avg_db_time_ms: number;
-}
-
-export interface CacheActionResponse {
-  removed_entries: number;
-  config: CacheConfig;
-  stats: CacheStats;
 }
 
 export interface WorkloadSummary {
@@ -147,14 +113,13 @@ export interface BenchmarkReportSummary {
   report_id: string;
   generated_at: string;
   sharding_strategy: string;
-  cache_policy: string;
   iterations: number;
   warmup_runs: number;
   all_equivalent: boolean;
 }
 
 export interface BenchmarkModeResult {
-  mode: "baseline" | "sharded" | "optimized_cold" | "optimized_warm";
+  mode: "baseline" | "sharded" | string;
   workload_name: string;
   warmup_runs: number;
   iterations: number;
@@ -191,9 +156,6 @@ export interface BenchmarkReportDetail {
   configuration: {
     warmup_runs: number;
     iterations: number;
-    cache_policy: CachePolicyName;
-    cache_max_size: number;
-    cache_ttl_seconds: number;
     source_schema: string;
   };
   scenarios: { name: string; description: string }[];
@@ -202,7 +164,6 @@ export interface BenchmarkReportDetail {
     workload_name: string;
     baseline_row_count: number;
     sharded_matches_baseline: boolean;
-    optimized_matches_baseline: boolean;
     details: string;
   }[];
   warnings: string[];
@@ -211,7 +172,6 @@ export interface BenchmarkReportDetail {
 export interface OverviewResponse {
   health: HealthResponse;
   sharding: ShardingStatsResponse | null;
-  cache: CacheStats;
   workload: WorkloadSummary;
   hotspots: HotspotFinding[];
   latest_benchmark: BenchmarkReportDetail | null;

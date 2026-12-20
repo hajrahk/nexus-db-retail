@@ -6,7 +6,6 @@ import psycopg
 import pytest
 
 from nexus_db import config
-from nexus_db.caching import CacheConfig, CacheManager
 from nexus_db.data_generation import GenerationConfig, populate_database
 from nexus_db.database.connection import check_connection
 from nexus_db.optimizer import (
@@ -95,7 +94,7 @@ def test_hotspot_detection_and_evidence_based_recommendations():
     advisor = OptimizationAdvisor(detector=detector)
     recs = advisor.recommend(monitor)
     codes = {r.code for r in recs}
-    assert "CACHE_REPEATED_READS" in codes
+    assert "REPEATED_READ_PATTERN" in codes
     assert "HOT_PRODUCT_REVIEW" in codes
     assert "OVERLOADED_SHARD" in codes
     assert "SLOW_QUERY_OPTIMIZATION" in codes
@@ -141,20 +140,17 @@ def opt_env():
 
 
 @requires_db
-def test_router_records_cache_miss_hit_and_failure(opt_env):
-    cache = CacheManager(CacheConfig(policy="lru", max_size=20))
+def test_router_records_execution_and_failure(opt_env):
     monitor = WorkloadMonitor()
-    router = QueryRouter(cfg=TEST_CFG, cache=cache, monitor=monitor)
+    router = QueryRouter(cfg=TEST_CFG, monitor=monitor)
 
     req = QueryRequest(query_type="orders_search", branch_id=1, limit=5)
-    router.execute(req, conn=opt_env)  # miss
-    router.execute(req, conn=opt_env)  # hit
+    router.execute(req, conn=opt_env)
+    router.execute(req, conn=opt_env)
 
     with pytest.raises(ValueError):
         router.execute(QueryRequest(query_type="orders_search", branch_id=9999), conn=opt_env)
 
     summary = monitor.get_summary()
     assert summary["total_queries"] == 3
-    assert summary["cache_hits"] == 1
-    assert summary["cache_misses"] == 1
     assert summary["failed_queries"] == 1

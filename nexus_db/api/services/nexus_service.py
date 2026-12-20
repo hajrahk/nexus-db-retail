@@ -13,11 +13,6 @@ from nexus_db.api.schemas import (
     BenchmarkReportSummary,
     BenchmarkRunRequest,
     BranchPlacementItem,
-    CacheActionResponse,
-    CacheConfigSchema,
-    CacheInvalidateRequest,
-    CachePolicyUpdateRequest,
-    CacheStatsSchema,
     HealthResponse,
     HotspotFindingSchema,
     OverviewResponse,
@@ -36,7 +31,6 @@ from nexus_db.benchmarking import (
     default_workloads,
     save_json_report,
 )
-from nexus_db.caching import CacheConfig, CacheManager
 from nexus_db.database.connection import check_connection, get_connection
 from nexus_db.optimizer import (
     HotspotConfig,
@@ -62,12 +56,11 @@ class NexusService:
     ) -> None:
         self.shard_cfg = shard_cfg or ShardConfig()
         self.benchmark_dir = benchmark_dir or (root_config.BASE_DIR / "data" / "benchmarks")
-        self.cache = CacheManager(CacheConfig(policy="adaptive"))
         self.telemetry = telemetry or MongoTelemetryStore()
         self.monitor = WorkloadMonitor(telemetry=self.telemetry)
         self.detector = HotspotDetector(HotspotConfig())
         self.advisor = OptimizationAdvisor(detector=self.detector)
-        self.router = QueryRouter(cfg=self.shard_cfg, cache=self.cache, monitor=self.monitor)
+        self.router = QueryRouter(cfg=self.shard_cfg, monitor=self.monitor)
 
     # ---------------- System & Health ----------------
     def get_health(self) -> HealthResponse:
@@ -109,7 +102,6 @@ class NexusService:
         return OverviewResponse(
             health=health,
             sharding=sharding,
-            cache=self.get_cache_stats(),
             workload=self.get_workload_summary(),
             hotspots=self.get_workload_hotspots(),
             latest_benchmark=latest_bench,
@@ -162,7 +154,7 @@ class NexusService:
             limit=payload.limit,
             offset=payload.offset,
         )
-        res = self.router.execute(req, use_cache=payload.use_cache)
+        res = self.router.execute(req)
         exp = res.explanation
         return QueryExecuteResponse(
             rows=res.rows,
@@ -177,58 +169,7 @@ class NexusService:
                 reason=exp.reason,
                 duration_ms=exp.duration_ms,
                 per_shard_durations_ms=exp.per_shard_durations_ms,
-                cache_hit=exp.cache_hit,
             ),
-        )
-
-    # ---------------- Caching ----------------
-    def get_cache_config(self) -> CacheConfigSchema:
-        return CacheConfigSchema(**asdict(self.cache.config))
-
-    def get_cache_stats(self) -> CacheStatsSchema:
-        return CacheStatsSchema(**self.cache.get_stats().to_dict())
-
-    def update_cache_policy(self, payload: CachePolicyUpdateRequest) -> CacheActionResponse:
-        old = self.cache.config
-        new_cfg = CacheConfig(
-            enabled=payload.enabled if payload.enabled is not None else old.enabled,
-            policy=payload.policy if payload.policy is not None else old.policy,
-            max_size=payload.max_size if payload.max_size is not None else old.max_size,
-            default_ttl_seconds=(
-                payload.default_ttl_seconds
-                if payload.default_ttl_seconds is not None
-                else old.default_ttl_seconds
-            ),
-            adaptive_window=old.adaptive_window,
-            adaptive_switch_threshold=old.adaptive_switch_threshold,
-        )
-        previous_size = self.cache.get_stats().current_size
-        self.cache = CacheManager(new_cfg)
-        self.router.cache = self.cache
-        return CacheActionResponse(
-            removed_entries=previous_size,
-            config=self.get_cache_config(),
-            stats=self.get_cache_stats(),
-        )
-
-    def clear_cache(self) -> CacheActionResponse:
-        removed = self.cache.clear()
-        return CacheActionResponse(
-            removed_entries=removed,
-            config=self.get_cache_config(),
-            stats=self.get_cache_stats(),
-        )
-
-    def invalidate_cache(self, payload: CacheInvalidateRequest) -> CacheActionResponse:
-        removed = 0
-        if payload.table_name:
-            removed += self.cache.invalidate_table(payload.table_name)
-        if payload.key:
-            removed += 1 if self.cache.invalidate_key(payload.key) else 0
-        return CacheActionResponse(
-            removed_entries=removed,
-            config=self.get_cache_config(),
-            stats=self.get_cache_stats(),
         )
 
     # ---------------- Workload & Optimizer ----------------
@@ -252,7 +193,7 @@ class NexusService:
         return [HotspotFindingSchema(**asdict(f)) for f in self.detector.detect(self.monitor)]
 
     def get_workload_recommendations(self) -> list[RecommendationSchema]:
-        recs = self.advisor.recommend(self.monitor, cache=self.cache)
+        recs = self.advisor.recommend(self.monitor)
         return [RecommendationSchema(**asdict(r)) for r in recs]
 
     # ---------------- Benchmarks ----------------
@@ -265,16 +206,12 @@ class NexusService:
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
                 checks = data.get("equivalence_checks", [])
-                all_eq = all(
-                    c.get("sharded_matches_baseline") and c.get("optimized_matches_baseline")
-                    for c in checks
-                )
+                all_eq = all(c.get("sharded_matches_baseline") for c in checks)
                 summaries.append(
                     BenchmarkReportSummary(
                         report_id=path.stem,
                         generated_at=str(data.get("generated_at", "")),
                         sharding_strategy=str(data.get("environment", {}).get("sharding_strategy", "unknown")),
-                        cache_policy=str(data.get("configuration", {}).get("cache_policy", "unknown")),
                         iterations=int(data.get("configuration", {}).get("iterations", 0)),
                         warmup_runs=int(data.get("configuration", {}).get("warmup_runs", 0)),
                         all_equivalent=all_eq,
@@ -303,7 +240,6 @@ class NexusService:
         cfg = BenchmarkConfig(
             warmup_runs=payload.warmup_runs,
             iterations=payload.iterations,
-            cache_policy=payload.cache_policy,
             output_dir=self.benchmark_dir,
         )
         workloads = default_workloads()

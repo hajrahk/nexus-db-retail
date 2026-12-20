@@ -65,7 +65,7 @@ def test_report_serialization_and_console_summary(tmp_path):
             db_queries_executed=3,
         )
     ]
-    eq = [EquivalenceCheck("sample_lookup", 5, True, True, "exact match")]
+    eq = [EquivalenceCheck("sample_lookup", 5, True, "exact match")]
     report = build_report_dict(cfg, [spec], res, eq, postgres_version="PostgreSQL 18", sharding_strategy="hash")
     out = save_json_report(report, tmp_path)
     assert out.exists()
@@ -97,8 +97,8 @@ def bench_env():
 
 
 @requires_db
-def test_runner_warmup_cold_warm_and_equivalence(bench_env):
-    cfg = BenchmarkConfig(warmup_runs=2, iterations=4, cache_policy="lru", source_schema=TEST_CFG.source_schema)
+def test_runner_warmup_sharded_and_equivalence(bench_env):
+    cfg = BenchmarkConfig(warmup_runs=2, iterations=4, source_schema=TEST_CFG.source_schema)
     runner = BenchmarkRunner(cfg=cfg, shard_cfg=TEST_CFG)
     workloads = [
         WorkloadSpec(
@@ -115,13 +115,10 @@ def test_runner_warmup_cold_warm_and_equivalence(bench_env):
     results, checks = runner.run(workloads=workloads, conn=bench_env)
 
     # Warm-up runs excluded: every mode reports exactly iterations=4 samples
+    assert len(results) == 4
     assert all(r.latency is not None and r.latency.samples == 4 for r in results)
-
-    cold = [r for r in results if r.mode == "optimized_cold"]
-    warm = [r for r in results if r.mode == "optimized_warm"]
-    assert all(r.cache_hits == 0 and r.cache_misses == 4 for r in cold)
-    assert all(r.cache_hits == 4 and r.cache_misses == 0 and r.shard_queries_executed == 0 for r in warm)
-    assert all(c.sharded_matches_baseline and c.optimized_matches_baseline for c in checks)
+    assert {r.mode for r in results} == {"baseline", "sharded"}
+    assert all(c.sharded_matches_baseline for c in checks)
 
 
 @requires_db

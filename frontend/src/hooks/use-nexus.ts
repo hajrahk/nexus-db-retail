@@ -5,10 +5,6 @@ import { fetchApi } from "@/lib/api";
 import type {
   BenchmarkReportDetail,
   BenchmarkReportSummary,
-  CacheActionResponse,
-  CacheConfig,
-  CachePolicyName,
-  CacheStats,
   HealthResponse,
   HotspotFinding,
   OptimizationRecommendation,
@@ -58,68 +54,7 @@ export function useExecuteQuery() {
         body: JSON.stringify(payload),
       }),
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["cache"] });
       qc.invalidateQueries({ queryKey: ["workload"] });
-      qc.invalidateQueries({ queryKey: ["overview"] });
-    },
-  });
-}
-
-export function useCacheConfig() {
-  return useQuery({
-    queryKey: ["cache", "config"],
-    queryFn: () => fetchApi<CacheConfig>("/api/cache/config"),
-  });
-}
-
-export function useCacheStats() {
-  return useQuery({
-    queryKey: ["cache", "stats"],
-    queryFn: () => fetchApi<CacheStats>("/api/cache/stats"),
-  });
-}
-
-export function useUpdateCachePolicy() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: {
-      policy?: CachePolicyName;
-      enabled?: boolean;
-      max_size?: number;
-      default_ttl_seconds?: number;
-    }) =>
-      fetchApi<CacheActionResponse>("/api/cache/policy", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["cache"] });
-      qc.invalidateQueries({ queryKey: ["overview"] });
-    },
-  });
-}
-
-export function useClearCache() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => fetchApi<CacheActionResponse>("/api/cache/clear", { method: "POST" }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["cache"] });
-      qc.invalidateQueries({ queryKey: ["overview"] });
-    },
-  });
-}
-
-export function useInvalidateCache() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: { table_name?: string; key?: string }) =>
-      fetchApi<CacheActionResponse>("/api/cache/invalidate", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["cache"] });
       qc.invalidateQueries({ queryKey: ["overview"] });
     },
   });
@@ -164,7 +99,7 @@ export function useBenchmarkReport(reportId: string | null) {
 export function useRunBenchmark() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { warmup_runs: number; iterations: number; cache_policy: CachePolicyName }) =>
+    mutationFn: (payload: { warmup_runs: number; iterations: number }) =>
       fetchApi<BenchmarkReportDetail>("/api/benchmarks/run", {
         method: "POST",
         body: JSON.stringify(payload),

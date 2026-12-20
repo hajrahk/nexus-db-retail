@@ -46,9 +46,6 @@ def build_report_dict(
         "configuration": {
             "warmup_runs": cfg.warmup_runs,
             "iterations": cfg.iterations,
-            "cache_policy": cfg.cache_policy,
-            "cache_max_size": cfg.cache_max_size,
-            "cache_ttl_seconds": cfg.cache_ttl_seconds,
             "source_schema": cfg.source_schema,
         },
         "scenarios": [{"name": w.name, "description": w.description} for w in workloads],
@@ -76,13 +73,12 @@ def format_console_summary(report: dict[str, Any]) -> str:
         f"Environment: Python {env['python']} | {env['postgres']} | Strategy: {env['sharding_strategy']}"
     )
     lines.append(
-        f"Config: warmup={cfg['warmup_runs']}, iterations={cfg['iterations']}, "
-        f"cache_policy={cfg['cache_policy']} (max={cfg['cache_max_size']})"
+        f"Config: warmup={cfg['warmup_runs']}, iterations={cfg['iterations']}"
     )
 
     header = (
         f"\n{'Workload':<24} | {'Mode':<15} | {'N':>3} | {'Mean(ms)':>9} | {'Med(ms)':>8} | "
-        f"{'p95(ms)':>8} | {'p99(ms)':>8} | {'QPS':>9} | {'Hit%':>6} | {'Shards':>6}"
+        f"{'p95(ms)':>8} | {'p99(ms)':>8} | {'QPS':>9} | {'Shards':>6}"
     )
     lines.append(header)
     lines.append("-" * len(header))
@@ -94,7 +90,7 @@ def format_console_summary(report: dict[str, Any]) -> str:
                 f"{r['workload_name']:<24} | {r['mode']:<15} | {lat['samples']:>3} | "
                 f"{lat['mean_ms']:>9.2f} | {lat['median_ms']:>8.2f} | "
                 f"{lat['p95_ms']:>8.2f} | {lat['p99_ms']:>8.2f} | "
-                f"{lat['throughput_qps']:>9.1f} | {r['cache_hit_ratio']*100:>5.1f}% | "
+                f"{lat['throughput_qps']:>9.1f} | "
                 f"{r['shard_queries_executed']:>6}"
             )
         else:
@@ -106,7 +102,7 @@ def format_console_summary(report: dict[str, Any]) -> str:
     for eq in report["equivalence_checks"]:
         lines.append(
             f"  {eq['workload_name']:<24}: rows={eq['baseline_row_count']:<3} "
-            f"sharded_ok={eq['sharded_matches_baseline']} optimized_ok={eq['optimized_matches_baseline']}"
+            f"sharded_ok={eq['sharded_matches_baseline']}"
         )
 
     lines.append("\nWarnings & limitations:")

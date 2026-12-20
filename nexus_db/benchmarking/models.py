@@ -6,10 +6,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from nexus_db.caching.config import CachePolicyName
 from nexus_db.sharding.query_models import QueryRequest
 
-BenchmarkMode = Literal["baseline", "sharded", "optimized_cold", "optimized_warm"]
+BenchmarkMode = Literal["baseline", "sharded"]
 
 
 @dataclass(frozen=True)
@@ -18,9 +17,6 @@ class BenchmarkConfig:
 
     warmup_runs: int = 2
     iterations: int = 10
-    cache_policy: CachePolicyName = "adaptive"
-    cache_max_size: int = 200
-    cache_ttl_seconds: float = 60.0
     source_schema: str = "public"
     output_dir: Path = Path("data/benchmarks")
 
@@ -29,8 +25,6 @@ class BenchmarkConfig:
             raise ValueError("warmup_runs must be >= 0.")
         if self.iterations < 1:
             raise ValueError("iterations must be >= 1.")
-        if self.cache_max_size < 1:
-            raise ValueError("cache_max_size must be >= 1.")
 
 
 @dataclass(frozen=True)
@@ -86,12 +80,11 @@ class ModeResult:
 
 @dataclass(frozen=True)
 class EquivalenceCheck:
-    """Verifies that sharded and cached modes return the same rows as baseline."""
+    """Verifies that sharded mode returns the same rows as baseline."""
 
     workload_name: str
     baseline_row_count: int
     sharded_matches_baseline: bool
-    optimized_matches_baseline: bool
     details: str
 
     def to_dict(self) -> dict[str, Any]:

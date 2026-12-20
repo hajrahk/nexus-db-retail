@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from nexus_db.caching.manager import CacheManager
 from nexus_db.optimizer.detector import HotspotDetector
 from nexus_db.optimizer.models import HotspotFinding, OptimizationRecommendation
 from nexus_db.optimizer.monitor import WorkloadMonitor
 
 
 class OptimizationAdvisor:
-    """Produces actionable recommendations from workload stats, hotspots, and cache stats."""
+    """Produces actionable recommendations from workload stats and detected hotspots."""
 
     def __init__(self, detector: HotspotDetector | None = None) -> None:
         self.detector = detector or HotspotDetector()
@@ -17,50 +16,31 @@ class OptimizationAdvisor:
     def recommend(
         self,
         monitor: WorkloadMonitor,
-        cache: CacheManager | None = None,
     ) -> list[OptimizationRecommendation]:
         summary = monitor.get_summary()
         findings: list[HotspotFinding] = self.detector.detect(monitor)
         recommendations: list[OptimizationRecommendation] = []
 
-        # 1. Repeated cache misses (e.g., cache disabled or not attached)
+        # 1. Repeated read query signatures
         repeated = [(sig, cnt) for sig, cnt in monitor.repeated_miss_signatures.items() if cnt >= 3]
         if repeated:
             top_sig, top_cnt = max(repeated, key=lambda x: x[1])
             recommendations.append(
                 OptimizationRecommendation(
-                    code="CACHE_REPEATED_READS",
+                    code="REPEATED_READ_PATTERN",
                     priority="high",
-                    title="Enable or warm caching for repeated read queries",
+                    title="Repeated identical read queries observed",
                     action=(
-                        f"Attach or enable CacheManager (LRU/Adaptive) for repeated '{top_sig[0]}' "
-                        f"read queries to avoid redundant shard executions."
+                        f"'{top_sig[0]}' was executed {top_cnt} times with identical filters; "
+                        f"review query batching or indexing to reduce redundant shard scans."
                     ),
                     evidence={
                         "repeated_signatures": len(repeated),
                         "top_query_type": top_sig[0],
-                        "repeat_misses": top_cnt,
-                        "cache_attached": cache is not None,
+                        "repeat_count": top_cnt,
                     },
                 )
             )
-
-        # 2. Cache hit-ratio review when cache is active
-        if cache is not None:
-            cstats = cache.get_stats()
-            if (cstats.hits + cstats.misses) >= 10 and cstats.hit_ratio < 0.30:
-                recommendations.append(
-                    OptimizationRecommendation(
-                        code="REVIEW_CACHE_POLICY",
-                        priority="medium",
-                        title="Low cache hit ratio observed",
-                        action=(
-                            "Consider increasing CacheConfig.max_size or switching to Adaptive/LFU "
-                            "if workload exhibits skewed hot keys."
-                        ),
-                        evidence=cstats.to_dict(),
-                    )
-                )
 
         # 3. Translate detected hotspots into targeted advice
         for f in findings:

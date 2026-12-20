@@ -65,9 +65,9 @@ export default function WorkloadIntelligencePage() {
               hint={`${summary.access_modes.read ?? 0} reads · ${summary.access_modes.write ?? 0} writes`}
             />
             <MetricCard
-              label="Cache Hits / DB Misses"
-              value={`${summary.cache_hits} / ${summary.cache_misses}`}
-              hint={`${summary.failed_queries} failed · ${summary.telemetry_failures} telemetry errs`}
+              label="Failed / Telemetry Errs"
+              value={`${summary.failed_queries} / ${summary.telemetry_failures}`}
+              hint="MongoDB degrades gracefully when offline"
             />
             <MetricCard label="Detected Hotspots" value={String(hotspots.length)} />
             <MetricCard label="Recommendations" value={String(recs.length)} />
@@ -139,7 +139,6 @@ export default function WorkloadIntelligencePage() {
                             <th className="px-3 py-2">Query Type</th>
                             <th className="px-3 py-2 text-right">Count</th>
                             <th className="px-3 py-2 text-right">DB</th>
-                            <th className="px-3 py-2 text-right">Hits</th>
                             <th className="px-3 py-2 text-right">Avg DB</th>
                             <th className="px-3 py-2 text-right">Max</th>
                           </tr>
@@ -150,7 +149,6 @@ export default function WorkloadIntelligencePage() {
                               <td className="px-3 py-2 font-mono text-cyan-300">{qt}</td>
                               <td className="px-3 py-2 text-right font-mono">{q.count}</td>
                               <td className="px-3 py-2 text-right font-mono">{q.db_count}</td>
-                              <td className="px-3 py-2 text-right font-mono">{q.cache_hits}</td>
                               <td className="px-3 py-2 text-right font-mono">{formatMs(q.avg_db_ms)}</td>
                               <td className="px-3 py-2 text-right font-mono">{formatMs(q.max_ms)}</td>
                             </tr>

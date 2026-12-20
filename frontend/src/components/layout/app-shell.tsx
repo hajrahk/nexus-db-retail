@@ -7,7 +7,6 @@ import {
   Activity,
   BarChart3,
   Database,
-  HardDrive,
   LayoutDashboard,
   Terminal,
 } from "lucide-react";
@@ -19,7 +18,6 @@ const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/sharding", label: "Sharding Explorer", icon: Database },
   { href: "/query", label: "Query Console", icon: Terminal },
-  { href: "/cache", label: "Cache Management", icon: HardDrive },
   { href: "/workload", label: "Workload Intelligence", icon: Activity },
   { href: "/benchmarks", label: "Benchmark Analytics", icon: BarChart3 },
 ];

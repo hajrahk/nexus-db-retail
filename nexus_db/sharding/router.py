@@ -11,8 +11,6 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from nexus_db.caching.keys import QUERY_TABLE_DEPENDENCIES, build_cache_key
-from nexus_db.caching.manager import CacheManager
 from nexus_db.database.connection import get_connection
 
 if TYPE_CHECKING:
@@ -285,12 +283,10 @@ class QueryRouter:
         self,
         cfg: ShardConfig | None = None,
         executor: ShardExecutor | None = None,
-        cache: CacheManager | None = None,
         monitor: WorkloadMonitor | None = None,
     ) -> None:
         self.cfg = cfg or ShardConfig()
         self._executor = executor or _default_executor
-        self.cache = cache
         self.monitor = monitor
 
     def _safe_record(
@@ -325,7 +321,6 @@ class QueryRouter:
         self,
         conn: psycopg.Connection,
         req: QueryRequest,
-        use_cache: bool = True,
     ) -> QueryResult:
         t_start = time.perf_counter()
         strategy_name, placement = load_active_placement_map(conn, self.cfg)
@@ -392,17 +387,6 @@ class QueryRouter:
         )
         result = QueryResult(rows=final_rows, total_merged_rows=total_merged, explanation=explanation)
 
-        if self.cache is not None and use_cache and self.cache.config.enabled:
-            self.cache.record_db_time(total_ms)
-            cache_key = build_cache_key(req)
-            self.cache.put(
-                cache_key,
-                result,
-                tables=QUERY_TABLE_DEPENDENCIES[req.query_type],
-            )
-        elif self.cache is not None and not use_cache:
-            self.cache.record_bypass()
-
         self._safe_record(
             req,
             duration_ms=total_ms,
@@ -418,41 +402,14 @@ class QueryRouter:
         self,
         req: QueryRequest,
         conn: psycopg.Connection | None = None,
-        use_cache: bool = True,
     ) -> QueryResult:
-        """Execute `req` (checking cache first if enabled) and return rows + explanation."""
-        if self.cache is not None and use_cache and self.cache.config.enabled:
-            cache_key = build_cache_key(req)
-            cached, hit, cache_ms = self.cache.get(cache_key)
-            if hit and cached is not None:
-                cached_exp = replace(
-                    cached.explanation,
-                    cache_hit=True,
-                    duration_ms=cache_ms,
-                    shards_contacted=0,
-                    per_shard_durations_ms={},
-                    reason=f"Cache hit ({self.cache.get_stats().active_policy}); {cached.explanation.reason}",
-                )
-                self._safe_record(
-                    req,
-                    duration_ms=cache_ms,
-                    cache_hit=True,
-                    shards_contacted=0,
-                    selected_shards=(),
-                    success=True,
-                )
-                return QueryResult(
-                    rows=cached.rows,
-                    total_merged_rows=cached.total_merged_rows,
-                    explanation=cached_exp,
-                )
-
+        """Execute `req` across shards and return rows + routing explanation."""
         t0 = time.perf_counter()
         try:
             if conn is not None:
-                return self._route_with_conn(conn, req, use_cache=use_cache)
+                return self._route_with_conn(conn, req)
             with get_connection() as managed_conn:
-                return self._route_with_conn(managed_conn, req, use_cache=use_cache)
+                return self._route_with_conn(managed_conn, req)
         except Exception as exc:
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             self._safe_record(
