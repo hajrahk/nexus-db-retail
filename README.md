@@ -29,7 +29,6 @@ FastAPI Backend (Uvicorn, singleton NexusService on app.state)
 - **Backend:** Python 3.14, FastAPI, Uvicorn, Psycopg 3, PyMongo, Pydantic, Pytest
 - **Frontend:** Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS, TanStack Query, Recharts
 - **Databases:** PostgreSQL 18 (501,184-row sharded dataset), MongoDB (telemetry)
-- **Legacy Fallback UI:** Streamlit (`app.py`)
 
 ## Installation & Windows Startup
 
