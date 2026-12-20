@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from nexus_db import config as root_config
-from nexus_db.api.retail.auth import RetailAuthService
 from nexus_db.api.schemas import (
     BenchmarkReportSummary,
     BenchmarkRunRequest,
@@ -69,7 +68,6 @@ class NexusService:
         self.detector = HotspotDetector(HotspotConfig())
         self.advisor = OptimizationAdvisor(detector=self.detector)
         self.router = QueryRouter(cfg=self.shard_cfg, cache=self.cache, monitor=self.monitor)
-        self.retail_auth = RetailAuthService()
 
     # ---------------- System & Health ----------------
     def get_health(self) -> HealthResponse:

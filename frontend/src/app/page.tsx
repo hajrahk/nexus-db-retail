@@ -130,9 +130,9 @@ export default function OverviewPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Retail & Workload Activity</CardTitle>
+                <CardTitle>Workload & Cache Activity</CardTitle>
                 <CardDescription>
-                  Live read/write operations, cache hits/misses/invalidations, and retail query breakdown
+                  Live read/write operations, cache hits/misses/invalidations, and query breakdown
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
@@ -165,7 +165,7 @@ export default function OverviewPage() {
 
                 {Object.keys(data.workload.query_types).length === 0 ? (
                   <p className="text-slate-400">
-                    No retail or query activity recorded yet. Browse the Retail catalog, checkout, or run queries in the Query Console.
+                    No query activity recorded yet. Run queries in the Query Console to observe live metrics.
                   </p>
                 ) : (
                   <div className="max-h-48 overflow-auto rounded-lg border border-slate-800">
@@ -199,7 +199,7 @@ export default function OverviewPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Popular Products & Branch Traffic</CardTitle>
-                <CardDescription>Most frequently accessed products and branches across Retail & Console</CardDescription>
+                <CardDescription>Most frequently accessed products and branches</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 text-xs sm:grid-cols-2">
                 <div>

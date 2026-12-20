@@ -1,7 +1,6 @@
 """Central configuration. All secrets come from environment variables / .env."""
 
 import os
-import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -67,20 +66,6 @@ class AppConfig:
     cors_origins: tuple[str, ...] = field(default_factory=_cors_origins)
 
 
-@dataclass(frozen=True)
-class AuthConfig:
-    secret_key: str = field(
-        default_factory=lambda: os.getenv("AUTH_SECRET_KEY") or secrets.token_urlsafe(32),
-        repr=False,
-    )
-    token_ttl_minutes: int = field(default_factory=lambda: _int("AUTH_TOKEN_TTL_MINUTES", 120))
-    admin_registration_code: str = field(
-        default_factory=lambda: os.getenv("RETAIL_ADMIN_CODE", ""),
-        repr=False,
-    )
-
-
 postgres = PostgresConfig()
 mongo = MongoConfig()
 app = AppConfig()
-auth = AuthConfig()

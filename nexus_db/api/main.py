@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 import psycopg
 
 from nexus_db import config as root_config
-from nexus_db.api.routes import benchmarks, caching, retail, sharding, system, workload
+from nexus_db.api.routes import benchmarks, caching, sharding, system, workload
 from nexus_db.api.services.nexus_service import NexusService
 from nexus_db.sharding.query_models import ShardExecutionError, UnknownBranchError
 
@@ -75,7 +75,6 @@ def create_app(service: NexusService | None = None) -> FastAPI:
     app.include_router(caching.router)
     app.include_router(workload.router)
     app.include_router(benchmarks.router)
-    app.include_router(retail.router)
 
     return app
 
