@@ -2,8 +2,11 @@
 
 **Intelligent, Workload-Aware Distributed Database Optimization Platform**
 
+## Project Demo Video
+Watch the project demo recording on Google Drive: [NEXUS DB Demo Video](https://drive.google.com/drive/folders/1H4GSlDE4OlKRdjSGeLT6VOiC5HjiT5YL?usp=sharing)
+
 ## Overview
-As data and traffic grow, a single database becomes a bottleneck while static sharding and caching ignore real workload behavior. **NEXUS DB** implements a logical distributed database layer on top of PostgreSQL and MongoDB that shards data across four logical schemas, routes queries intelligently, caches adaptively, detects hotspots, and explains every routing decision — with benchmarks and a web dashboard to prove the gains.
+As data and traffic grow, a single database becomes a bottleneck while static sharding without routing intelligence or workload observability ignores how queries actually behave. **NEXUS DB** implements a logical distributed database layer on top of PostgreSQL and MongoDB that shards data across four logical schemas, routes queries intelligently, detects hotspots, and explains every routing decision — with benchmarks and a web dashboard to prove the gains.
 
 ## Architecture
 ```text
